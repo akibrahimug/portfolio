@@ -42,7 +42,10 @@ next.lock
 
 
 # local tooling
-.claude
+# .claude is local state, except the shared factory gate (settings.json + hooks/)
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
 .claude-cache
 sa.json
 tsconfig.tsbuildinfo

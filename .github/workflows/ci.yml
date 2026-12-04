@@ -1,0 +1,52 @@
+name: CI
+
+# Every PR (any base: phase PRs target redesign/ai-era) and every push to the long-lived branches.
+on:
+  pull_request:
+  push:
+    branches: [master, redesign/ai-era]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck + unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      # next.config.js ignores TS errors at build time, so this is the only type gate.
+      - run: yarn typecheck
+      - run: yarn test
+
+  e2e:
+    name: E2E + a11y
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn build
+      - run: npx playwright install --with-deps chromium
+      # playwright.config.ts starts `yarn start` with DEMO_OFFLINE=1: no model quota is spent.
+      - run: yarn e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
