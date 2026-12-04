@@ -22,9 +22,14 @@ yarn start          # Production server
 yarn test           # Vitest unit tests (test/unit/)
 yarn e2e            # Playwright E2E tests (test/e2e/)
 yarn typecheck      # tsc --noEmit — keep this green
+yarn evals          # Live product evals for the demo agent (evals/, spends free-tier quota)
 yarn seo:assets     # Regenerate favicons + og.png from public/favicon.png (Playwright)
 yarn format         # Prettier-write components/ and app/
 ```
+
+**Gates.** A Stop hook (`.claude/hooks/gate.sh`, wired in `.claude/settings.json`) runs `yarn typecheck && yarn test` whenever the code changed since the last green run, and blocks the turn from ending while they're red (it gives up after 3 tries and says so). CI (`.github/workflows/ci.yml`) runs typecheck + unit and build + Playwright/axe on every PR. `.github/workflows/evals.yml` runs `yarn evals` on PRs touching the demo agent.
+
+**Product evals** (`evals/demo.eval.ts`): 5 questions × every provider in the chain, through the real route. Deterministic checks (right tool, ≤50 words, no markdown, third person, every number grounded in a tool result) gate; a Groq Llama judge (`evals/lib/judge.ts`, `EVAL_JUDGE_MODEL`) scores sentence quality, pass ≥3/5. A provider that's out of quota is skipped, not failed. Results append to `evals/results/product.jsonl`. When you change `lib/demo/`, run `yarn evals` and add a case for the behaviour you changed.
 
 ESLint is not installed. TypeScript build errors are bypassed via `typescript.ignoreBuildErrors: true` in `next.config.js`, so run `yarn typecheck` before pushing.
 
